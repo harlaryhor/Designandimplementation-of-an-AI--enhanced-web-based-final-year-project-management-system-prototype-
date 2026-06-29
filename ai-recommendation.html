@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Recommendations - ProjectHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f8f9fa;
+        }
+        .result-card {
+            transition: transform 0.2s;
+        }
+        .result-card:hover {
+            transform: translateY(-3px);
+        }
+        .result-card.recommended {
+            border-color: #2ecc71;
+            background: #f0fff4;
+        }
+        .badge-ai {
+            background: #e74c3c;
+            color: white;
+            font-size: 0.7rem;
+            padding: 3px 12px;
+            border-radius: 20px;
+            margin-left: 8px;
+        }
+        .match-score {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="dashboard.html"><i class="fas fa-project-diagram"></i> ProjectHub</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="dashboard.html"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-robot"></i> AI Supervisor Recommendation
+                            <span class="badge-ai">AI</span>
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">
+                            Enter your project description and the AI will find the best supervisors
+                            based on their expertise and your project topic.
+                        </p>
+                        
+                        <form id="recommendForm" onsubmit="getRecommendations(event)">
+                            <div class="mb-3">
+                                <label class="form-label">Project Description</label>
+                                <textarea class="form-control" id="projectDescription" rows="4" 
+                                    placeholder="Describe your project in detail...">AI-Powered Student Attendance System with Facial Recognition using Deep Learning and Computer Vision</textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> Get AI Recommendations
+                            </button>
+                        </form>
+                        
+                        <div id="loadingIndicator" style="display:none;" class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">AI is analyzing your project description...</p>
+                        </div>
+                        
+                        <div id="resultsContainer" style="display:none;" class="mt-4">
+                            <hr>
+                            <h5><i class="fas fa-users"></i> Recommended Supervisors</h5>
+                            <div id="recommendationsList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/ai.js"></script>
+    <script>
+    function getRecommendations(event) {
+        event.preventDefault();
+        
+        const description = document.getElementById('projectDescription').value.trim();
+        if (!description) {
+            alert('Please enter a project description.');
+            return;
+        }
+        
+        document.getElementById('loadingIndicator').style.display = 'block';
+        document.getElementById('resultsContainer').style.display = 'none';
+        
+        // Simulate AI processing delay
+        setTimeout(() => {
+            const recommendations = AI.recommendSupervisors(description);
+            document.getElementById('loadingIndicator').style.display = 'none';
+            displayRecommendations(recommendations);
+        }, 1000);
+    }
+    
+    function displayRecommendations(recommendations) {
+        let html = '';
+        
+        recommendations.slice(0, 5).forEach((rec, index) => {
+            const isTop = index === 0;
+            const color = isTop ? 'success' : 'primary';
+            
+            html += `
+                <div class="card mb-3 result-card ${isTop ? 'recommended' : ''}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="card-title">
+                                    ${rec.name}
+                                    ${isTop ? '<span class="badge bg-success">⭐ Best Match</span>' : ''}
+                                </h5>
+                                <p class="card-text text-muted small">
+                                    <i class="fas fa-building"></i> ${rec.department}
+                                </p>
+                                <p class="card-text text-muted small">
+                                    <i class="fas fa-flask"></i> ${rec.expertise}
+                                </p>
+                                <p class="card-text text-muted small">
+                                    <i class="fas fa-users"></i> ${rec.projects_supervised} projects supervised
+                                    <i class="fas fa-star text-warning ms-2"></i> ${rec.rating}
+                                </p>
+                            </div>
+                            <div class="text-center">
+                                <div class="match-score text-${color}">${rec.matchScore}%</div>
+                                <div class="text-muted small">Match Score</div>
+                                <button class="btn btn-sm btn-${color} mt-2" onclick="selectSupervisor(${rec.id})">
+                                    <i class="fas fa-check"></i> Select
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        document.getElementById('recommendationsList').innerHTML = html;
+        document.getElementById('resultsContainer').style.display = 'block';
+        
+        // Scroll to results
+        document.getElementById('resultsContainer').scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    function selectSupervisor(id) {
+        const supervisor = AI.supervisorDatabase.find(s => s.id === id);
+        if (supervisor) {
+            alert(`✅ You selected ${supervisor.name} as your supervisor!\n\nThey will be assigned to your project.`);
+        }
+    }
+    </script>
+</body>
+</html>
